@@ -16777,8 +16777,8 @@ function createNoteDetector(options = {}) {
     const _DIAGNOSTIC_TRACK_CATALOG = [
         {
             id: 'basic-guitar-6',
-            title: 'Slopsmith Diagnostic — Basic Guitar',
-            artist: 'Slopsmith',
+            title: 'FeedBack Diagnostic — Basic Guitar',
+            artist: 'FeedBack',
             arrangement: 'Diagnostic Guitar',
             filenameIncludes: 'feedBack-diagnostic-basic-guitar.sloppak',
             dlcRelativePath: 'diagnostics-builtin/feedBack-diagnostic-basic-guitar.sloppak',
