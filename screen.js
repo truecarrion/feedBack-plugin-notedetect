@@ -265,7 +265,7 @@ function _ndSyncMlGate(token, wantsMl, audio) {
 }
 
 const _ND_DIAGNOSTIC_FILENAME_MARKERS = [
-    'slopsmith-diagnostic-basic-guitar.sloppak',
+    'feedBack-diagnostic-basic-guitar.sloppak',
 ];
 
 function _ndFilenameLooksDiagnostic(fn) {
@@ -16780,8 +16780,8 @@ function createNoteDetector(options = {}) {
             title: 'Slopsmith Diagnostic — Basic Guitar',
             artist: 'Slopsmith',
             arrangement: 'Diagnostic Guitar',
-            filenameIncludes: 'slopsmith-diagnostic-basic-guitar.sloppak',
-            dlcRelativePath: 'diagnostics-builtin/slopsmith-diagnostic-basic-guitar.sloppak',
+            filenameIncludes: 'feedBack-diagnostic-basic-guitar.sloppak',
+            dlcRelativePath: 'diagnostics-builtin/feedBack-diagnostic-basic-guitar.sloppak',
             instrument: 'guitar',
             stringCount: 6,
             reportProfile: 'basic-guitar-v1',
