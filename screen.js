@@ -6465,13 +6465,19 @@ function createNoteDetector(options = {}) {
                     }
                 );
 
-                // Commit a chord hit only when it scored AND (on the ML
-                // bridge) a chord pitch was freshly struck this poll. An
-                // isHit frame with no fresh onset is just the chord's pitches
-                // still ringing — cache its diagnostics and wait for the
-                // strum poll (or checkMisses' voicing rescue).
+                // Commit a chord hit only when it scored, is cleanly timed, AND
+                // (on the ML bridge) a chord pitch was freshly struck this poll.
+                // An isHit frame with no fresh onset is just the chord's pitches
+                // still ringing — cache its diagnostics and wait for the strum
+                // poll (or checkMisses' voicing rescue). An isHit frame that is
+                // EARLY is the same shape still ringing from the previous chord
+                // (its timing window is open), so locking it in here would steal
+                // the on-time strum a few frames later — defer it the same way
+                // and let checkMisses() finalize a miss only if no clean-timed
+                // frame arrives. (#75)
                 if (!chordResult.isHit
-                    || (bridgeOnsetPrimed && chordFreshOnsetAge == null)) {
+                    || (bridgeOnsetPrimed && chordFreshOnsetAge == null)
+                    || !chordJudgment.hit) {
                     // Stash the chordResult before bailing so that when
                     // checkMisses() retires this chord as a miss, the
                     // miss judgment can carry the scorer's per-string
