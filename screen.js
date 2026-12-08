@@ -14146,14 +14146,29 @@ function createNoteDetector(options = {}) {
     function _ndFinalizeChordVerdict(chordKey, grp, verdictMap) {
         if (_ndAlreadyCounted(chordKey)) return;
         let hitStrings = 0;
-        let detectedTime = null;   // onset-derived time from a struck string
+        let detectedTimes = [];   // onset-derived times from struck strings
         let bestCents = null;
         for (const id of grp.memberIds) {
             const v = verdictMap.get(id);
             if (v && v.detected) {
                 hitStrings++;
-                if (detectedTime === null) detectedTime = v.detectedSongTime;
+                if (Number.isFinite(v.detectedSongTime)) detectedTimes.push(v.detectedSongTime);
                 if (bestCents === null && Number.isFinite(v.centsError)) bestCents = v.centsError;
+            }
+        }
+        // Stamp the chord with the member time closest to its chart time. The
+        // first member listed can still be ringing from the previous chord
+        // (detected at the window opening, i.e. EARLY) even when the other
+        // members were struck right on the beat — using that member's time
+        // would stamp the whole chord EARLY and turn an on-beat strum into a
+        // counted miss. Picking the time nearest the chart time reflects the
+        // on-beat strike (#75).
+        let detectedTime = null;
+        if (detectedTimes.length > 0) {
+            let best = Infinity;
+            for (const dt of detectedTimes) {
+                const d = Math.abs(dt - grp.t);
+                if (d < best) { best = d; detectedTime = dt; }
             }
         }
         const totalStrings = grp.memberIds.length;
