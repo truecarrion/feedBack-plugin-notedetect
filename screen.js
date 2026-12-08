@@ -2184,8 +2184,14 @@ function _ndScoreChord(buffer, sampleRate, chordNotes, arrangement, stringCount,
             // Hammer-on / pull-off: no pick attack, energy will be lower
             energyThreshold = 0.015;
         }
-        if (cn.b || cn.sl) {
-            // Bend / slide: pitch is moving, widen the pitch window
+        if ((cn.b || cn.bn) || (cn.sl === true || (typeof cn.sl === 'number' && cn.sl >= 0))) {
+            // Bend / slide: pitch is moving, widen the pitch window. Bend is
+            // `bn` (number, 0 = none) in raw chart notes or a plain `b` boolean
+            // in some normalized sources; slide is `sl` where -1 = none in raw
+            // notes or a boolean elsewhere. The old `cn.b || cn.sl` read a
+            // non-existent `b` field for raw notes (bends were never detected)
+            // and treated `sl: -1` (no slide) as a slide, widening every note
+            // to 100 cents (#79).
             cents = Math.max(cents, 100);
         }
         if (cn.hm) {
@@ -6197,7 +6203,7 @@ function createNoteDetector(options = {}) {
                         notes: _ndSingleNotes.map(cn => ({
                             s: cn.s, f: cn.f,
                             ho: !!cn.ho, po: !!cn.po,
-                            b: !!cn.b, sl: !!cn.sl, hm: !!cn.hm,
+                            b: !!(cn.b || cn.bn), sl: (cn.sl === true || (typeof cn.sl === 'number' && cn.sl >= 0)), hm: !!cn.hm,
                         })),
                     };
                     const gen = sessionGen;
@@ -6337,7 +6343,7 @@ function createNoteDetector(options = {}) {
                         notes: group.map(cn => ({
                             s: cn.s, f: cn.f,
                             ho: !!cn.ho, po: !!cn.po,
-                            b: !!cn.b, sl: !!cn.sl, hm: !!cn.hm,
+                            b: !!(cn.b || cn.bn), sl: (cn.sl === true || (typeof cn.sl === 'number' && cn.sl >= 0)), hm: !!cn.hm,
                         })),
                     };
                     const gen = sessionGen;
@@ -13709,8 +13715,13 @@ function createNoteDetector(options = {}) {
             mix(Math.round((Number.isFinite(nn.t) ? nn.t : 0) * 1000));
             mix(((nn.s | 0) * 100) + (nn.f | 0));
             mix(Math.round((Number.isFinite(nn.sus) ? nn.sus : 0) * 1000));
-            mix((nn.ho ? 1 : 0) | (nn.po ? 2 : 0) | (nn.b ? 4 : 0)
-                | (nn.sl ? 8 : 0) | (nn.hm ? 16 : 0) | (nn.mt ? 32 : 0));
+            // Bend is `bn` (number, 0 = none) in raw chart notes but a plain
+            // `b` boolean in some normalized sources; slide is `sl` where
+            // -1 = none in raw notes or a boolean elsewhere. Accept both so the
+            // signature re-pushes when a difficulty level gains a bend/slide.
+            mix((nn.ho ? 1 : 0) | (nn.po ? 2 : 0) | ((nn.b || nn.bn) ? 4 : 0)
+                | ((nn.sl === true || (typeof nn.sl === 'number' && nn.sl >= 0)) ? 8 : 0)
+                | (nn.hm ? 16 : 0) | (nn.mt ? 32 : 0));
         };
         for (const nn of notes) if (nn) mixNote(nn);
         for (const ch of _ndChartChords()) {
@@ -13778,7 +13789,10 @@ function createNoteDetector(options = {}) {
                 s: n.s,
                 f: n.f,
                 sus: Number.isFinite(n.sus) ? n.sus : 0,
-                ho: !!n.ho, po: !!n.po, b: !!n.b, sl: !!n.sl, hm: !!n.hm,
+                ho: !!n.ho, po: !!n.po,
+                b: !!(n.b || n.bn),
+                sl: (n.sl === true || (typeof n.sl === 'number' && n.sl >= 0)),
+                hm: !!n.hm,
             };
             notes.push(entry);
             byId.set(id, { ...n });
@@ -13797,7 +13811,7 @@ function createNoteDetector(options = {}) {
                     s: cn.s,
                     f: cn.f,
                     sus: Number.isFinite(cn.sus) ? cn.sus : 0,
-                    ho: !!cn.ho, po: !!cn.po, b: !!cn.b, sl: !!cn.sl, hm: !!cn.hm,
+                    ho: !!cn.ho, po: !!cn.po, b: !!(cn.b || cn.bn), sl: (cn.sl === true || (typeof cn.sl === 'number' && cn.sl >= 0)), hm: !!cn.hm,
                 };
                 notes.push(entry);
                 byId.set(id, { ...cn, t: c.t });
@@ -14025,7 +14039,7 @@ function createNoteDetector(options = {}) {
                 // A bend / slide / harmonic note's pitch deliberately leaves
                 // the chart pitch; widen the pitch gate so the hit rides on
                 // presence + timing, not a moving target.
-                const lenientPitch = !!(cn.b || cn.sl || cn.hm);
+                const lenientPitch = !!((cn.b || cn.bn) || (cn.sl === true || (typeof cn.sl === 'number' && cn.sl >= 0)) || cn.hm);
                 const judgment = makeMatchedJudgment(
                     cn, cn.t, judgedAt, expectedMidi, detectedMidiForJudgment, 1,
                     { pitchError, pitchThresholdCents: lenientPitch ? 600 : undefined }
@@ -14228,7 +14242,7 @@ function createNoteDetector(options = {}) {
                 // That false-`hit` would then make noteStateFor return
                 // 'miss' for the constituent, undoing the whole point of
                 // stamping it with the chord verdict.
-                const lenientPitch = !!(mcn.b || mcn.sl || mcn.hm);
+                const lenientPitch = !!((mcn.b || mcn.bn) || (mcn.sl === true || (typeof mcn.sl === 'number' && mcn.sl >= 0)) || mcn.hm);
                 const mDetMidi = Number.isFinite(bestCents)
                     ? mExpectedMidi + bestCents / 100 : null;
                 mJudgment = makeMatchedJudgment(
