@@ -610,7 +610,12 @@ function _ndMidiToName(midi) {
 function _ndMidiFromStringFret(string, fret, arrangement, stringCount, offsets, capo) {
     const base = _ndStandardMidiFor(arrangement, stringCount);
     const offset = offsets && offsets[string] !== undefined ? offsets[string] : 0;
-    return base[string] + offset + (capo || 0) + fret;
+    // Rocksmith capo charts write a fretted note at its absolute fret counted
+    // from the nut, so the fret already includes the capo; only fret 0 (open)
+    // sounds at the capo. Adding capo to a fretted note double-applies it and
+    // makes it sharp by capo semitones (#73). Fretted = open + offset + fret;
+    // open = open + offset + capo.
+    return base[string] + offset + (fret > 0 ? 0 : (capo || 0)) + fret;
 }
 
 function _ndClassifyTiming(timingErrorMs, timingThresholdMs, lateGraceMs) {

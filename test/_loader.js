@@ -228,9 +228,9 @@ function loadDetectionCore({ sandboxBeforeRun } = {}) {
         return stringCount === 7 ? guitarDefaultOffsets7 : guitarDefaultOffsets6;
     }
 
-    const midiFromStringFretWrapped = (string, fret, arrangement = 'guitar', stringCount) => {
+    const midiFromStringFretWrapped = (string, fret, arrangement = 'guitar', stringCount, capo = 0) => {
         const sc = stringCount ?? (arrangement === 'bass' ? 4 : 6);
-        return sandbox._ndMidiFromStringFret(string, fret, arrangement, sc, defaultOffsetsFor(arrangement, sc), 0);
+        return sandbox._ndMidiFromStringFret(string, fret, arrangement, sc, defaultOffsetsFor(arrangement, sc), capo);
     };
 
     const midiToStringFretWrapped = (midi, arrangement = 'guitar', stringCount) => {
