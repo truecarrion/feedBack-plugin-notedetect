@@ -5884,7 +5884,7 @@ function createNoteDetector(options = {}) {
                 if (_ndIsStreakMilestone(streak)) {
                     dispatchFx({ fxType: 'milestone', streak, mult: multiplier });
                 }
-                updateSectionStat('hit');
+                updateSectionStat('hit', judgment.noteTime);
                 // A hit breaks the contiguous-miss run the auto-drill watches.
                 _autoDrillMissStreak = 0;
             } else {
@@ -5897,7 +5897,7 @@ function createNoteDetector(options = {}) {
                     dispatchFx({ fxType: 'streakBreak', lostStreak, prevMult: multiplier });
                 }
                 multiplier = 1;
-                updateSectionStat('miss');
+                updateSectionStat('miss', judgment.noteTime);
                 // Grow the contiguous-miss run and, at the threshold, drop into a
                 // drill on the fluffed passage (auto-drill). Track the run's
                 // chart-time span so the drill targets exactly those notes.
@@ -6904,15 +6904,33 @@ function createNoteDetector(options = {}) {
         }
     }
 
-    function updateSectionStat(type) {
-        if (!currentSection) return;
-        let sec = sectionStats.find(s => s.name === currentSection);
-        if (!sec) {
-            sec = { name: currentSection, hits: 0, misses: 0 };
-            sectionStats.push(sec);
+    function updateSectionStat(type, noteTime) {
+        // Bin the judgment into the section the NOTE belongs to (by its chart
+        // time), not the section the playhead happens to be in. On the engine
+        // path the playhead-based currentSection never advances (checkMisses
+        // returns early because the engine finalizes misses itself), and
+        // engine verdicts arrive after a note's window closes — often after
+        // the playhead has moved into the next section — so binning by the
+        // playhead's section would credit a section's last notes to the next
+        // one. Binning by chart time fixes both: it works with no currentSection
+        // and attributes each note to the section it actually belongs to (#81).
+        // The browser path records near chart time, so it's effectively unchanged.
+        if (!Number.isFinite(noteTime)) return;
+        const sections = hw.getSections ? hw.getSections() : null;
+        if (!sections) return;
+        let name = null;
+        for (const sec of sections) {
+            if (sec.time <= noteTime) name = sec.name;
+            else break;
         }
-        if (type === 'hit') sec.hits++;
-        else sec.misses++;
+        if (!name) return;
+        let cur = sectionStats.find(s => s.name === name);
+        if (!cur) {
+            cur = { name, hits: 0, misses: 0 };
+            sectionStats.push(cur);
+        }
+        if (type === 'hit') cur.hits++;
+        else cur.misses++;
     }
 
     // ── Verifier reject diagnostics (read-only) ───────────────────────
